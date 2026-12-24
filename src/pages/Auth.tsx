@@ -20,6 +20,7 @@ import {
 import { Link } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
 import { TermsTrigger, PrivacyTrigger } from '@/components/LegalModal';
+import { signupResend } from '@/services/signup-resend';
 
 
 const safeNext = (raw: string | null): string => {
@@ -72,15 +73,10 @@ const Auth = () => {
     if (resendCooldown > 0 || resendLoading) return;
     try {
       setResendLoading(true);
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: targetEmail,
-        options: { emailRedirectTo: `${window.location.origin}${nextPath}` },
-      });
-      if (error) throw error;
+      await signupResend(targetEmail, 'resend');
       toast({
-        title: 'Verification code sent',
-        description: `We resent the verification code to ${targetEmail}.`,
+        title: 'Verification code requested',
+        description: 'If this email has an unverified signup, a new code has been sent.',
       });
       setResendCooldown(30);
     } catch (error: any) {

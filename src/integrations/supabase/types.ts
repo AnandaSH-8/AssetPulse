@@ -113,6 +113,28 @@ export type Database = {
         }
         Relationships: []
       }
+      signup_resend_requests: {
+        Row: {
+          created_at: string
+          email_hash: string
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_hash: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email_hash?: string
+          id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       visitor_events: {
         Row: {
           city: string | null
@@ -194,7 +216,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      signup_resend_quota: {
+        Args: { p_email_hash: string; p_reserve?: boolean }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

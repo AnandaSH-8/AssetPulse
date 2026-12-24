@@ -16,3 +16,6 @@ verify_jwt = false
 
 [functions.admin-stats]
 verify_jwt = false
+
+[functions.signup-resend]
+verify_jwt = false
