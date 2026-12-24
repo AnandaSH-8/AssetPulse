@@ -26,6 +26,12 @@ async def main():
         await page.route('**/auth/v1/**', auth)
         await page.route('**/functions/v1/**', lambda r: r.fulfill(status=200, json={}))
         try:
+            await page.goto('http://localhost:8080/confirm-signup?preview=confirmed', wait_until='domcontentloaded')
+            await expect(page.get_by_role('heading', name='Confirm your email', exact=True)).to_be_visible()
+            await expect(page.get_by_role('heading', name='Email confirmed', exact=True)).to_have_count(0)
+            await expect(page.get_by_text('Preview only — no account has been verified.', exact=True)).to_have_count(0)
+            assert not any(endpoint == 'verify' for endpoint, _ in requests)
+            print('PASS: old preview link cannot display confirmation success or verify an account')
             await page.goto('http://localhost:8080/auth?mode=signup', wait_until='domcontentloaded')
             await page.get_by_label('Name', exact=True).fill('OTP Test')
             await page.get_by_label('Username', exact=True).fill('otp_test')
