@@ -5,6 +5,8 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { SEO } from '@/components/SEO';
 import { ArrowLeft, KeyRound, Mail, MailCheck, TrendingUp } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { signupResend } from '@/services/signup-resend';
 
 const ConfirmSignup = () => {
   const [params] = useSearchParams();
@@ -16,6 +18,30 @@ const ConfirmSignup = () => {
   const [loading, setLoading] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const cleanEmail = email.trim().toLowerCase();
+  const validEmail = /^\S+@\S+\.\S+$/.test(cleanEmail);
+  const quotaKey = ['signup-resend-quota', cleanEmail];
+  const quota = useQuery({
+    queryKey: quotaKey,
+    queryFn: () => signupResend(cleanEmail, 'status'),
+    enabled: validEmail && !confirmed,
+    retry: false,
+    refetchInterval: 60000,
+  });
+  const resend = useMutation({
+    mutationFn: (targetEmail: string) => signupResend(targetEmail, 'resend'),
+    onSuccess: (data, targetEmail) => {
+      queryClient.setQueryData(['signup-resend-quota', targetEmail], data);
+      toast({ title: 'Verification code requested', description: 'If this email has an unverified signup, a new code has been sent.' });
+    },
+    onError: (err: Error) => {
+      toast({ variant: 'destructive', title: 'Could not resend code', description: err.message });
+    },
+    onSettled: (_data, _error, targetEmail) => {
+      queryClient.invalidateQueries({ queryKey: ['signup-resend-quota', targetEmail] });
+    },
+  });
 
   // Redirect to sign in shortly after a successful confirmation.
   useEffect(() => {
@@ -71,14 +97,17 @@ const ConfirmSignup = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-emerald-50 to-emerald-100 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950 px-4 py-12">
+    <div className="relative min-h-screen w-full min-w-0 flex-1 grid place-items-center overflow-hidden bg-gradient-to-br from-background via-accent/50 to-primary/20 px-4 py-12">
       <SEO
         title="Confirm your email | AssetPulse"
         description="Confirm your AssetPulse account by entering the verification code sent to your email."
         path="/confirm-signup"
       />
 
-      <div className="w-full max-w-md">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-primary/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 h-[32rem] w-[32rem] rounded-full bg-primary/20 blur-3xl" />
+
+      <div className="relative z-10 mx-auto w-full max-w-md">
         <Link
           to="/auth?mode=signin"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald-600 transition-colors mb-6"
@@ -165,12 +194,32 @@ const ConfirmSignup = () => {
 
                 <Button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || resend.isPending}
                   className="w-full h-11 bg-emerald-600 hover:bg-emerald-700"
                 >
                   {loading ? 'Confirming…' : 'Confirm email address'}
                 </Button>
               </form>
+              <div className="mt-5 border-t border-border pt-4 text-center space-y-2">
+                <p className="text-sm text-muted-foreground">Didn't receive a code?</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  disabled={loading || resend.isPending || !validEmail || quota.isFetching || quota.data?.remaining === 0}
+                  onClick={() => resend.mutate(cleanEmail)}
+                >
+                  {resend.isPending ? 'Sending…' : 'Resend code'}
+                </Button>
+                <p className="text-xs text-muted-foreground" aria-live="polite">
+                  {quota.data?.remaining === 0 && quota.data.retryAt
+                    ? `Resend limit reached. Try again after ${new Date(quota.data.retryAt).toLocaleString()}.`
+                    : quota.data
+                      ? `${quota.data.remaining} of 3 resends remaining in the last 12 hours.`
+                      : 'Up to 3 resends per email in 12 hours.'}
+                </p>
+                {quota.isError && <p className="text-xs text-destructive">Could not check your resend count. Sending will still check the limit.</p>}
+              </div>
             </>
           )}
         </div>

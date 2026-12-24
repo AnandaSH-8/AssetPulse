@@ -18,17 +18,18 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           key: string
           updated_at?: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           key?: string
           updated_at?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -49,6 +50,7 @@ export type Database = {
           user_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           amount?: string
           cash?: string
@@ -92,6 +94,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -107,6 +110,28 @@ export type Database = {
           updated_at?: string
           user_id?: string
           username?: string
+        }
+        Relationships: []
+      }
+      signup_resend_requests: {
+        Row: {
+          created_at: string
+          email_hash: string
+          id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email_hash: string
+          id?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email_hash?: string
+          id?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -135,6 +160,7 @@ export type Database = {
           user_id: string | null
           visit_count: number
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           country?: string | null
@@ -190,7 +216,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      signup_resend_quota: {
+        Args: { p_email_hash: string; p_reserve?: boolean }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

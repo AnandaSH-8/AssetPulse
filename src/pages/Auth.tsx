@@ -20,6 +20,7 @@ import {
 import { Link } from 'react-router-dom';
 import { SEO } from '@/components/SEO';
 import { TermsTrigger, PrivacyTrigger } from '@/components/LegalModal';
+import { signupResend } from '@/services/signup-resend';
 
 
 const safeNext = (raw: string | null): string => {
@@ -72,15 +73,10 @@ const Auth = () => {
     if (resendCooldown > 0 || resendLoading) return;
     try {
       setResendLoading(true);
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: targetEmail,
-        options: { emailRedirectTo: `${window.location.origin}${nextPath}` },
-      });
-      if (error) throw error;
+      await signupResend(targetEmail, 'resend');
       toast({
-        title: 'Verification email sent',
-        description: `We resent the link to ${targetEmail}.`,
+        title: 'Verification code requested',
+        description: 'If this email has an unverified signup, a new code has been sent.',
       });
       setResendCooldown(30);
     } catch (error: any) {
@@ -204,16 +200,10 @@ const Auth = () => {
         if (error) throw error;
         setUnconfirmedEmail(null);
         toast({
-          title: 'Account created',
-          description: 'Signup successful. Taking you to your dashboard…',
+          title: 'Verification code sent',
+          description: `Enter the code we emailed to ${email} to activate your account.`,
         });
-        // TEMPORARILY DISABLED: OTP email confirmation step
-        // toast({
-        //   title: 'Verification code sent',
-        //   description: `Enter the code we emailed to ${email} to activate your account.`,
-        // });
-        // navigate(`/confirm-signup?email=${encodeURIComponent(email)}`);
-        navigate(nextPath);
+        navigate(`/confirm-signup?email=${encodeURIComponent(email)}`);
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -298,7 +288,7 @@ const Auth = () => {
     'w-full bg-muted/40 border border-border rounded-xl pl-10 pr-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-4 focus:ring-ring/20 transition-all';
 
   return (
-    <main className="min-h-screen w-full flex items-center justify-center bg-background selection:bg-primary/30 relative overflow-hidden p-6">
+    <main className="min-h-screen w-full min-w-0 flex-1 grid place-items-center bg-background selection:bg-primary/30 relative overflow-hidden p-6">
       <SEO
         title={isSignUp ? 'Create your AssetPulse account' : 'Sign in to AssetPulse'}
         description={
@@ -314,7 +304,7 @@ const Auth = () => {
       <div className="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
 
 
-      <div className="relative z-10 w-full max-w-[440px]">
+      <div className="relative z-10 mx-auto w-full max-w-[440px]">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
