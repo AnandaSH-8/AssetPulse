@@ -71,14 +71,17 @@ const ConfirmSignup = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 via-emerald-50 to-emerald-100 dark:from-slate-950 dark:via-slate-900 dark:to-emerald-950 px-4 py-12">
+    <div className="relative min-h-screen w-full min-w-0 flex-1 grid place-items-center overflow-hidden bg-gradient-to-br from-background via-accent/50 to-primary/20 px-4 py-12">
       <SEO
         title="Confirm your email | AssetPulse"
         description="Confirm your AssetPulse account by entering the verification code sent to your email."
         path="/confirm-signup"
       />
 
-      <div className="w-full max-w-md">
+      <div aria-hidden="true" className="pointer-events-none absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-primary/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -right-24 h-[32rem] w-[32rem] rounded-full bg-primary/20 blur-3xl" />
+
+      <div className="relative z-10 mx-auto w-full max-w-md">
         <Link
           to="/auth?mode=signin"
           className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-emerald-600 transition-colors mb-6"
