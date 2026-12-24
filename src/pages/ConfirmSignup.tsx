@@ -8,6 +8,7 @@ import { ArrowLeft, KeyRound, Mail, MailCheck, TrendingUp } from 'lucide-react';
 
 const ConfirmSignup = () => {
   const [params] = useSearchParams();
+  const previewConfirmed = import.meta.env.DEV && params.get('preview') === 'confirmed';
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -98,12 +99,17 @@ const ConfirmSignup = () => {
             <span className="text-lg font-semibold">AssetPulse</span>
           </div>
 
-          {confirmed ? (
+          {confirmed || previewConfirmed ? (
             <div className="text-center space-y-4">
               <div className="mx-auto h-12 w-12 rounded-full bg-emerald-500/10 flex items-center justify-center">
                 <MailCheck className="h-6 w-6 text-emerald-600" />
               </div>
               <h1 className="text-xl font-semibold">Email confirmed</h1>
+              {previewConfirmed && (
+                <p className="text-xs font-medium text-muted-foreground">
+                  Preview only — no account has been verified.
+                </p>
+              )}
               <p className="text-sm text-muted-foreground">
                 Your account is verified. Taking you to the sign in page…
               </p>
