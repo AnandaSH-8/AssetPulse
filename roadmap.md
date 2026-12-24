@@ -1,2 +1,2 @@
 # Current tasks
-All username availability tasks are complete: server check deployed, case-insensitive uniqueness enforced, signup feedback added, browser regressions passed, and security review clean.
+Authentication feedback and email-format validation are complete. Desktop/mobile stability checks, username/email regression checks, and OTP regression checks passed.

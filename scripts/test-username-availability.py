@@ -75,6 +75,18 @@ async def main():
    await page.get_by_label('Email Address',exact=True).focus()
    await page.clock.run_for(500)
    await expect(page.get_by_role('status').filter(has_text='Username is available.')).to_be_visible()
+   for invalid_email in ['invalid', 'person@example', 'person..name@example.com', 'person@-example.com', '.person@example.com']:
+    await page.get_by_label('Email Address',exact=True).fill(invalid_email)
+    await page.get_by_label('Password',exact=True).focus()
+    await expect(page.get_by_text('Please enter a valid email address',exact=True)).to_be_visible()
+    await page.get_by_role('button',name='Create Account',exact=True).click()
+    await expect(page.get_by_text('Please enter a valid email address',exact=True)).to_be_visible()
+    assert state['signups']==0, 'Invalid email must not submit signup'
+   await page.get_by_label('Email Address',exact=True).fill('username-test@example.com')
+   await expect(page.get_by_text('Please enter a valid email address',exact=True)).to_have_count(0)
+   await page.get_by_label('Password',exact=True).focus()
+   await expect(page.get_by_label('Email Address',exact=True)).to_have_attribute('aria-invalid','false')
+   print('PASS: invalid email formats rejected on blur and submit; editing clears feedback')
    await page.get_by_role('button',name='Create Account',exact=True).click()
    await expect(page).to_have_url('http://localhost:8080/confirm-signup?email=username-test%40example.com')
    assert state['signups']==1

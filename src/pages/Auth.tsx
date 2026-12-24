@@ -30,6 +30,10 @@ const safeNext = (raw: string | null): string => {
   return raw;
 };
 
+// Practical address-format check, not proof that the mailbox exists.
+const validateEmail = (value: string) =>
+  /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/.test(value);
+
 const Auth = () => {
   const [params, setParams] = useSearchParams();
   const initialSignUp = params.get('mode') === 'signup';
@@ -166,11 +170,7 @@ const Auth = () => {
 
     if (!email) {
       newErrors.email = 'Email is required';
-    } else if (
-      !/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/.test(
-        email,
-      )
-    ) {
+    } else if (!validateEmail(email)) {
       newErrors.email = 'Please enter a valid email address';
     }
 
@@ -454,7 +454,7 @@ const Auth = () => {
               )}
 
               {(isSignUp || !HAS_DEMO_CREDENTIALS || ownLogin) && (
-              <form onSubmit={handleEmailAuth} className="space-y-5">
+              <form noValidate onSubmit={handleEmailAuth} className="space-y-5">
                 {isSignUp && (
                   <>
                     <div className="space-y-2">
@@ -475,9 +475,7 @@ const Auth = () => {
                           className={inputCls}
                         />
                       </div>
-                      {errors.name && (
-                        <p className="text-xs text-destructive ml-1">{errors.name}</p>
-                      )}
+                      <p className="h-8 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.name || ''}</p>
                     </div>
 
                     <div className="space-y-2">
@@ -511,14 +509,9 @@ const Auth = () => {
                           className={inputCls}
                         />
                       </div>
-                      {errors.username && (
-                        <p className="text-xs text-destructive ml-1">{errors.username}</p>
-                      )}
-                      {showUsernameStatus && (
-                        <p id="username-status" role="status" className={`text-xs ml-1 ${usernameCheck.isError || (!usernamePending && usernameCheck.data === false) ? 'text-destructive' : 'text-muted-foreground'}`}>
-                          {usernamePending ? 'Checking username…' : usernameCheck.isError ? 'Could not check username. Please try again.' : usernameCheck.data === false ? 'Username is already taken. Choose another.' : usernameCheck.data === true ? 'Username is available.' : 'Checking username…'}
-                        </p>
-                      )}
+                      <p id="username-status" role="status" className={`h-12 sm:h-8 text-xs leading-4 ml-1 ${errors.username || usernameCheck.isError || (!usernamePending && usernameCheck.data === false) ? 'text-destructive' : 'text-muted-foreground'}`}>
+                        {errors.username || (showUsernameStatus ? (usernamePending ? 'Checking username…' : usernameCheck.isError ? 'Could not check username. Please try again.' : usernameCheck.data === false ? 'Username is already taken. Choose another.' : usernameCheck.data === true ? 'Username is available.' : 'Checking username…') : '')}
+                      </p>
                     </div>
                   </>
                 )}
@@ -536,14 +529,21 @@ const Auth = () => {
                       id="email"
                       type="email"
                       value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setErrors((current) => ({ ...current, email: '' }));
+                      }}
+                      onBlur={() => setErrors((current) => ({
+                        ...current,
+                        email: !email ? 'Email is required' : !validateEmail(email) ? 'Please enter a valid email address' : '',
+                      }))}
+                      aria-describedby="email-status"
+                      aria-invalid={Boolean(errors.email)}
                       placeholder="name@company.com"
                       className={inputCls}
                     />
                   </div>
-                  {errors.email && (
-                    <p className="text-xs text-destructive ml-1">{errors.email}</p>
-                  )}
+                  <p id="email-status" className="h-8 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.email || ''}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -589,10 +589,12 @@ const Auth = () => {
                       </button>
                     )}
                   </div>
-                  {errors.password && (
-                    <p className="text-xs text-destructive ml-1">{errors.password}</p>
+                  <p className="h-8 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.password || ''}</p>
+                  {isSignUp && (
+                    <div aria-hidden={!password} className={!password ? 'invisible' : undefined}>
+                      <PasswordStrengthMeter password={password || ' '} />
+                    </div>
                   )}
-                  {isSignUp && <PasswordStrengthMeter password={password} />}
                 </div>
 
                 {isSignUp && (
@@ -626,9 +628,7 @@ const Auth = () => {
                         )}
                       </button>
                     </div>
-                    {errors.confirmPassword && (
-                      <p className="text-xs text-destructive ml-1">{errors.confirmPassword}</p>
-                    )}
+                    <p className="h-8 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.confirmPassword || ''}</p>
                   </div>
                 )}
 
