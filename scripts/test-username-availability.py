@@ -27,12 +27,34 @@ async def main():
    await page.get_by_label('Password',exact=True).fill('Test-only!Password123')
    await page.get_by_label('Confirm Password',exact=True).fill('Test-only!Password123')
    await page.get_by_label('Username',exact=True).fill('TAKEN_NAME')
+   await page.clock.install()
+   await page.clock.run_for(1000)
+   assert state['calls']==0, 'Typing must not request availability'
+   await expect(page.get_by_role('status').filter(has_text='Checking username')).to_have_count(0)
+   await page.get_by_label('Email Address',exact=True).focus()
+   await page.clock.run_for(499)
+   assert state['calls']==0, 'Blur must wait 500 milliseconds'
+   await page.clock.run_for(1)
    await expect(page.get_by_role('status').filter(has_text='Username is already taken. Choose another.')).to_be_visible()
    await expect(page.get_by_role('button',name='Create Account',exact=True)).to_be_disabled()
    assert state['signups']==0
    print('PASS: taken name is normalized and blocks signup')
+   print('PASS: no checking while typing; blur waits 500 milliseconds')
+   await expect(page.get_by_label('Email Address',exact=True)).to_have_value('username-test@example.com')
+   await expect(page.get_by_label('Password',exact=True)).to_have_value('Test-only!Password123')
+   calls_before=state['calls']
+   await page.get_by_label('Username',exact=True).fill('cancelled_name')
+   await page.get_by_label('Email Address',exact=True).focus()
+   await page.clock.run_for(250)
+   await page.get_by_label('Username',exact=True).focus()
+   await page.clock.run_for(500)
+   assert state['calls']==calls_before, 'Returning to Username cancels the delayed check'
+   await expect(page.get_by_role('button',name='Create Account',exact=True)).to_be_enabled()
+   print('PASS: editing cancels delayed checking and preserves other fields')
    state['fail']=True
    await page.get_by_label('Username',exact=True).fill('check_failure')
+   await page.get_by_label('Email Address',exact=True).focus()
+   await page.clock.run_for(500)
    await expect(page.get_by_role('status').filter(has_text='Could not check username. Please try again.')).to_be_visible()
    await page.get_by_role('button',name='Create Account',exact=True).click()
    await expect(page.get_by_text('Authentication Error',exact=True)).to_be_visible()
@@ -40,6 +62,8 @@ async def main():
    print('PASS: failed check never submits signup')
    state.update(fail=False,race=True,calls=0)
    await page.get_by_label('Username',exact=True).fill('race_name')
+   await page.get_by_label('Email Address',exact=True).focus()
+   await page.clock.run_for(500)
    await expect(page.get_by_role('status').filter(has_text='Username is available.')).to_be_visible()
    await page.get_by_role('button',name='Create Account',exact=True).click()
    await expect(page.get_by_text('Username is already taken. Choose another.',exact=True)).to_be_visible()
@@ -47,6 +71,9 @@ async def main():
    print('PASS: fresh submit check rejects a recently claimed name')
    state['race']=False
    await page.get_by_label('Username',exact=True).fill('available_name')
+   await expect(page.get_by_role('button',name='Create Account',exact=True)).to_be_enabled()
+   await page.get_by_label('Email Address',exact=True).focus()
+   await page.clock.run_for(500)
    await expect(page.get_by_role('status').filter(has_text='Username is available.')).to_be_visible()
    await page.get_by_role('button',name='Create Account',exact=True).click()
    await expect(page).to_have_url('http://localhost:8080/confirm-signup?email=username-test%40example.com')

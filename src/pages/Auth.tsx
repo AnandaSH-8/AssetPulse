@@ -36,7 +36,8 @@ const Auth = () => {
   const [isSignUp, setIsSignUp] = useState(initialSignUp);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
-  const [debouncedUsername, setDebouncedUsername] = useState('');
+  const [blurredUsername, setBlurredUsername] = useState('');
+  const [checkedUsername, setCheckedUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -134,9 +135,10 @@ const Auth = () => {
   const sanitizeInput = (input: string) => input.replace(/[<>"']/g, '');
 
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedUsername(username), 400);
+    if (!blurredUsername) return;
+    const timer = setTimeout(() => setCheckedUsername(blurredUsername), 500);
     return () => clearTimeout(timer);
-  }, [username]);
+  }, [blurredUsername]);
 
   const checkUsername = async (value: string): Promise<boolean> => {
     const { data, error } = await supabase.functions.invoke('username-availability', {
@@ -149,13 +151,15 @@ const Auth = () => {
   };
 
   const usernameCheck = useQuery({
-    queryKey: ['username-availability', debouncedUsername],
-    queryFn: () => checkUsername(debouncedUsername),
-    enabled: isSignUp && validateUsername(debouncedUsername),
+    queryKey: ['username-availability', checkedUsername],
+    queryFn: () => checkUsername(checkedUsername),
+    enabled: isSignUp && blurredUsername === username && checkedUsername === username && validateUsername(checkedUsername),
     retry: false,
     staleTime: 0,
+    refetchOnWindowFocus: false,
   });
-  const usernamePending = username !== debouncedUsername || usernameCheck.isFetching;
+  const showUsernameStatus = blurredUsername === username && validateUsername(username);
+  const usernamePending = showUsernameStatus && (checkedUsername !== username || usernameCheck.isFetching);
 
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
@@ -491,7 +495,16 @@ const Auth = () => {
                           value={username}
                           onChange={(e) => {
                             setUsername(sanitizeInput(e.target.value.toLowerCase()));
+                            setBlurredUsername('');
+                            setCheckedUsername('');
                             setErrors((current) => ({ ...current, username: '' }));
+                          }}
+                          onFocus={() => {
+                            setBlurredUsername('');
+                            setCheckedUsername('');
+                          }}
+                          onBlur={() => {
+                            if (validateUsername(username)) setBlurredUsername(username);
                           }}
                           aria-describedby="username-status"
                           placeholder="Enter your username (min 3 characters)"
@@ -501,7 +514,7 @@ const Auth = () => {
                       {errors.username && (
                         <p className="text-xs text-destructive ml-1">{errors.username}</p>
                       )}
-                      {validateUsername(username) && (
+                      {showUsernameStatus && (
                         <p id="username-status" role="status" className={`text-xs ml-1 ${usernameCheck.isError || (!usernamePending && usernameCheck.data === false) ? 'text-destructive' : 'text-muted-foreground'}`}>
                           {usernamePending ? 'Checking username…' : usernameCheck.isError ? 'Could not check username. Please try again.' : usernameCheck.data === false ? 'Username is already taken. Choose another.' : usernameCheck.data === true ? 'Username is available.' : 'Checking username…'}
                         </p>
@@ -659,7 +672,7 @@ const Auth = () => {
 
                 <Button
                   type="submit"
-                  disabled={loading || (isSignUp && validateUsername(username) && (usernamePending || usernameCheck.data === false))}
+                  disabled={loading || (isSignUp && showUsernameStatus && (usernamePending || (checkedUsername === username && usernameCheck.data === false)))}
                   className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 h-auto rounded-xl shadow-[0_0_20px_hsl(var(--primary)/0.25)] transition-all transform hover:scale-[1.01] active:scale-[0.98]"
                 >
                   {loading ? (
