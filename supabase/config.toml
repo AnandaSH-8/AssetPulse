@@ -19,3 +19,6 @@ verify_jwt = false
 
 [functions.signup-resend]
 verify_jwt = false
+
+[functions.username-availability]
+verify_jwt = false

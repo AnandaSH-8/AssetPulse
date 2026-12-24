@@ -1,2 +1,2 @@
 # Current tasks
-All resend feature tasks are complete: persistent quota, shared app actions, confirmation control, tests, and security review.
+All username availability tasks are complete: server check deployed, case-insensitive uniqueness enforced, signup feedback added, browser regressions passed, and security review clean.

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { PasswordStrengthMeter } from '@/components/ui/password-strength-meter';
@@ -35,6 +36,7 @@ const Auth = () => {
   const [isSignUp, setIsSignUp] = useState(initialSignUp);
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
+  const [debouncedUsername, setDebouncedUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -131,6 +133,30 @@ const Auth = () => {
 
   const sanitizeInput = (input: string) => input.replace(/[<>"']/g, '');
 
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedUsername(username), 400);
+    return () => clearTimeout(timer);
+  }, [username]);
+
+  const checkUsername = async (value: string): Promise<boolean> => {
+    const { data, error } = await supabase.functions.invoke('username-availability', {
+      body: { username: value },
+    });
+    if (error || typeof data?.available !== 'boolean') {
+      throw new Error('Could not check username. Please try again.');
+    }
+    return data.available;
+  };
+
+  const usernameCheck = useQuery({
+    queryKey: ['username-availability', debouncedUsername],
+    queryFn: () => checkUsername(debouncedUsername),
+    enabled: isSignUp && validateUsername(debouncedUsername),
+    retry: false,
+    staleTime: 0,
+  });
+  const usernamePending = username !== debouncedUsername || usernameCheck.isFetching;
+
   const validateForm = () => {
     const newErrors: { [key: string]: string } = {};
 
@@ -186,6 +212,10 @@ const Auth = () => {
     try {
       setLoading(true);
       if (isSignUp) {
+        if (!(await checkUsername(username))) {
+          setErrors((current) => ({ ...current, username: 'Username is already taken. Choose another.' }));
+          return;
+        }
         const { error } = await supabase.auth.signUp({
           email,
           password,
@@ -197,7 +227,14 @@ const Auth = () => {
             },
           },
         });
-        if (error) throw error;
+        if (error) {
+          // A second signup may have claimed the name since the availability check.
+          if (!(await checkUsername(username))) {
+            setErrors((current) => ({ ...current, username: 'Username is already taken. Choose another.' }));
+            return;
+          }
+          throw error;
+        }
         setUnconfirmedEmail(null);
         toast({
           title: 'Verification code sent',
@@ -452,15 +489,22 @@ const Auth = () => {
                           id="username"
                           type="text"
                           value={username}
-                          onChange={(e) =>
-                            setUsername(sanitizeInput(e.target.value.toLowerCase()))
-                          }
+                          onChange={(e) => {
+                            setUsername(sanitizeInput(e.target.value.toLowerCase()));
+                            setErrors((current) => ({ ...current, username: '' }));
+                          }}
+                          aria-describedby="username-status"
                           placeholder="Enter your username (min 3 characters)"
                           className={inputCls}
                         />
                       </div>
                       {errors.username && (
                         <p className="text-xs text-destructive ml-1">{errors.username}</p>
+                      )}
+                      {validateUsername(username) && (
+                        <p id="username-status" role="status" className={`text-xs ml-1 ${usernameCheck.isError || (!usernamePending && usernameCheck.data === false) ? 'text-destructive' : 'text-muted-foreground'}`}>
+                          {usernamePending ? 'Checking username…' : usernameCheck.isError ? 'Could not check username. Please try again.' : usernameCheck.data === false ? 'Username is already taken. Choose another.' : usernameCheck.data === true ? 'Username is available.' : 'Checking username…'}
+                        </p>
                       )}
                     </div>
                   </>
@@ -615,7 +659,7 @@ const Auth = () => {
 
                 <Button
                   type="submit"
-                  disabled={loading}
+                  disabled={loading || (isSignUp && validateUsername(username) && (usernamePending || usernameCheck.data === false))}
                   className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-3 h-auto rounded-xl shadow-[0_0_20px_hsl(var(--primary)/0.25)] transition-all transform hover:scale-[1.01] active:scale-[0.98]"
                 >
                   {loading ? (

@@ -25,6 +25,7 @@ async def main():
 
         await page.route('**/auth/v1/**', auth)
         await page.route('**/functions/v1/**', lambda r: r.fulfill(status=200, json={}))
+        await page.route('**/functions/v1/username-availability', lambda r: r.fulfill(status=200, json={'available': True}))
         try:
             await page.goto('http://localhost:8080/confirm-signup?preview=confirmed', wait_until='domcontentloaded')
             await expect(page.get_by_role('heading', name='Confirm your email', exact=True)).to_be_visible()
