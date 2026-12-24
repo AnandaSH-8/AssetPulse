@@ -79,8 +79,8 @@ const Auth = () => {
       });
       if (error) throw error;
       toast({
-        title: 'Verification email sent',
-        description: `We resent the link to ${targetEmail}.`,
+        title: 'Verification code sent',
+        description: `We resent the verification code to ${targetEmail}.`,
       });
       setResendCooldown(30);
     } catch (error: any) {
@@ -204,16 +204,10 @@ const Auth = () => {
         if (error) throw error;
         setUnconfirmedEmail(null);
         toast({
-          title: 'Account created',
-          description: 'Signup successful. Taking you to your dashboard…',
+          title: 'Verification code sent',
+          description: `Enter the code we emailed to ${email} to activate your account.`,
         });
-        // TEMPORARILY DISABLED: OTP email confirmation step
-        // toast({
-        //   title: 'Verification code sent',
-        //   description: `Enter the code we emailed to ${email} to activate your account.`,
-        // });
-        // navigate(`/confirm-signup?email=${encodeURIComponent(email)}`);
-        navigate(nextPath);
+        navigate(`/confirm-signup?email=${encodeURIComponent(email)}`);
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
