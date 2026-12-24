@@ -216,6 +216,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_username_available: {
+        Args: { p_username: string }
+        Returns: boolean
+      }
       signup_resend_quota: {
         Args: { p_email_hash: string; p_reserve?: boolean }
         Returns: Json
