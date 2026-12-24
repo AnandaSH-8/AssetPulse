@@ -292,7 +292,7 @@ const Auth = () => {
     'w-full bg-muted/40 border border-border rounded-xl pl-10 pr-4 py-3 text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ring focus:ring-4 focus:ring-ring/20 transition-all';
 
   return (
-    <main className="min-h-screen w-full flex items-center justify-center bg-background selection:bg-primary/30 relative overflow-hidden p-6">
+    <main className="min-h-screen w-full min-w-0 flex-1 grid place-items-center bg-background selection:bg-primary/30 relative overflow-hidden p-6">
       <SEO
         title={isSignUp ? 'Create your AssetPulse account' : 'Sign in to AssetPulse'}
         description={
@@ -308,7 +308,7 @@ const Auth = () => {
       <div className="absolute -bottom-[10%] -right-[10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px] pointer-events-none" />
 
 
-      <div className="relative z-10 w-full max-w-[440px]">
+      <div className="relative z-10 mx-auto w-full max-w-[440px]">
         <Link
           to="/"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-6"
