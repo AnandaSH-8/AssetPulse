@@ -1,6 +1,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, PUBLISHABLE_KEY, SECRET_KEY } from '../_shared/keys.ts';
-import { corsHeaders } from '../_shared/cors.ts';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { deleteVerifiedAccount } from './delete-account.ts';
 
 interface ProfileUpdateRequest {
   name?: string;
@@ -72,7 +73,14 @@ Deno.serve(async req => {
 
       case 'delete-account':
         if (req.method === 'DELETE') {
-          return await deleteAccount(userSupabase, user.id);
+          const admin = SECRET_KEY ? createClient(SUPABASE_URL, SECRET_KEY, {
+            auth: { persistSession: false, autoRefreshToken: false },
+          }) : null;
+          return await deleteVerifiedAccount(
+            user,
+            Deno.env.get('DEMO_EMAIL') ?? '',
+            admin ? (id) => admin.auth.admin.deleteUser(id) : null,
+          );
         }
         break;
 
@@ -215,43 +223,6 @@ async function updateProfile(req: Request, userSupabase: any, userId: string) {
     JSON.stringify({
       data,
       message: 'Profile updated successfully',
-    }),
-    {
-      status: 200,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    },
-  );
-}
-
-async function deleteAccount(userSupabase: any, userId: string) {
-  // First delete the user's profile (cascades should handle the rest)
-  const { error: profileError } = await userSupabase
-    .from('profiles')
-    .delete()
-    .eq('user_id', userId);
-
-  if (profileError) {
-    // Profile deletion error handled silently
-  }
-
-  // Delete all financial particulars
-  const { error: financialError } = await userSupabase
-    .from('financial_particulars')
-    .delete()
-    .eq('user_id', userId);
-
-  if (financialError) {
-    // Financial data deletion error handled silently
-  }
-
-  // Note: User deletion from auth.users requires admin privileges
-  // This would typically be handled through Supabase admin API
-  // For now, we'll just delete the user's data
-
-  return new Response(
-    JSON.stringify({
-      message:
-        'Account data deleted successfully. Please contact support to fully delete your account.',
     }),
     {
       status: 200,

@@ -265,6 +265,7 @@ export default function AddParticulars() {
           current_value: currentValue,
           month: formData.month,
           month_number: monthNumber,
+          year: Number(formData.year),
         })
 
         toast({

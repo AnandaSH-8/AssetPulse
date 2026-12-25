@@ -184,6 +184,7 @@ export const financialAPI = {
       current_value?: number;
       month?: string;
       month_number?: number;
+      year?: number;
     },
   ) => {
     return apiCall(`/financial-api/${id}`, {
@@ -227,7 +228,7 @@ export const userAPI = {
     });
   },
 
-  // Delete user account from 'profiles' and 'financial_particulars' tables
+  // Delete the sign-in account and its cascading profile and financial data
   deleteAccount: async () => {
     return apiCall('/user-api/delete-account', {
       method: 'DELETE',

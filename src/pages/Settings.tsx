@@ -358,7 +358,7 @@ export default function Settings() {
     setIsDeleting(true);
     try {
       await userAPI.deleteAccount();
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: 'local' });
       toast({
         title: 'Account Deleted',
         description: 'Your account has been deleted successfully',

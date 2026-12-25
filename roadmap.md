@@ -1,2 +1,2 @@
 # Current tasks
-Authentication feedback and email-format validation are complete. Desktop/mobile stability checks, username/email regression checks, and OTP regression checks passed.
+Both Project monitoring fixes are complete. Account deletion uses Auth deletion with existing cascading data removal; caller/failure/demo tests passed and the deployed endpoint rejects invalid authentication. Browser checks with simulated accounts passed for edited-year persistence and deletion success/failure. Real-account deletion was not tested because this external Supabase project cannot provide a disposable signed-in test session.
