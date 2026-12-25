@@ -454,7 +454,7 @@ const Auth = () => {
               )}
 
               {(isSignUp || !HAS_DEMO_CREDENTIALS || ownLogin) && (
-              <form noValidate onSubmit={handleEmailAuth} className="space-y-5">
+              <form noValidate onSubmit={handleEmailAuth} className="space-y-4">
                 {isSignUp && (
                   <>
                     <div className="space-y-2">
@@ -475,7 +475,7 @@ const Auth = () => {
                           className={inputCls}
                         />
                       </div>
-                      <p className="h-8 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.name || ''}</p>
+                      <p className="min-h-4 !mt-1 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.name || ''}</p>
                     </div>
 
                     <div className="space-y-2">
@@ -509,7 +509,7 @@ const Auth = () => {
                           className={inputCls}
                         />
                       </div>
-                      <p id="username-status" role="status" className={`h-12 sm:h-8 text-xs leading-4 ml-1 ${errors.username || usernameCheck.isError || (!usernamePending && usernameCheck.data === false) ? 'text-destructive' : 'text-muted-foreground'}`}>
+                      <p id="username-status" role="status" className={`min-h-4 !mt-1 text-xs leading-4 ml-1 ${errors.username || usernameCheck.isError || (!usernamePending && usernameCheck.data === false) ? 'text-destructive' : 'text-muted-foreground'}`}>
                         {errors.username || (showUsernameStatus ? (usernamePending ? 'Checking username…' : usernameCheck.isError ? 'Could not check username. Please try again.' : usernameCheck.data === false ? 'Username is already taken. Choose another.' : usernameCheck.data === true ? 'Username is available.' : 'Checking username…') : '')}
                       </p>
                     </div>
@@ -543,7 +543,7 @@ const Auth = () => {
                       className={inputCls}
                     />
                   </div>
-                  <p id="email-status" className="h-8 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.email || ''}</p>
+                  <p id="email-status" className="min-h-4 !mt-1 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.email || ''}</p>
                 </div>
 
                 <div className="space-y-2">
@@ -589,11 +589,11 @@ const Auth = () => {
                       </button>
                     )}
                   </div>
-                  <p className="h-8 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.password || ''}</p>
-                  {isSignUp && (
-                    <div aria-hidden={!password} className={!password ? 'invisible' : undefined}>
-                      <PasswordStrengthMeter password={password || ' '} />
-                    </div>
+                  {errors.password && (
+                    <p className="!mt-1 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.password}</p>
+                  )}
+                  {isSignUp && password && (
+                    <PasswordStrengthMeter password={password} />
                   )}
                 </div>
 
@@ -628,7 +628,7 @@ const Auth = () => {
                         )}
                       </button>
                     </div>
-                    <p className="h-8 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.confirmPassword || ''}</p>
+                    <p className="min-h-4 !mt-1 text-xs leading-4 text-destructive ml-1" aria-live="polite">{errors.confirmPassword || ''}</p>
                   </div>
                 )}
 
@@ -715,7 +715,8 @@ const Auth = () => {
               </button>
         </div>
 
-        <p className="text-center text-muted-foreground text-xs mt-8">
+        {isSignUp && (
+        <p className="text-center text-muted-foreground text-xs mt-4">
           By continuing, you agree to AssetPulse's{' '}
           <TermsTrigger>
             <button
@@ -736,6 +737,7 @@ const Auth = () => {
           </PrivacyTrigger>
           .
         </p>
+        )}
       </div>
     </main>
   );
